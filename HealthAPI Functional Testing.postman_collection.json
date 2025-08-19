@@ -1,0 +1,1104 @@
+{
+	"info": {
+		"_postman_id": "96f25191-0916-452f-83b1-10d42fd7e74e",
+		"name": "HealthAPI Functional Testing",
+		"description": "API for Dietician Services",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "19677618",
+		"_collection_link": "https://speeding-firefly-615472-1.postman.co/workspace/HealthCare~70e1551f-f96f-4bc1-9481-e27e4bcf83b7/collection/19677618-96f25191-0916-452f-83b1-10d42fd7e74e?action=share&source=collection_link&creator=19677618"
+	},
+	"item": [
+		{
+			"name": "login",
+			"item": [
+				{
+					"name": "User Login",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"let module_name = pm.iterationData.get(\"module\");\r",
+									"if (module_name !== \"login\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Login Module is Executing\");\r",
+									"}\r",
+									"\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let jsonData = pm.response.json();\r",
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"let expected_loginEmail = pm.iterationData.get(\"user_LoginEmail\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\"Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers\r",
+									"pm.test(\"Response headers are correct\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+									"});\r",
+									"\r",
+									"// 4. Set token only if 200 OK\r",
+									"if (expected_StatusCode === 200) {\r",
+									"    const AdminBearer_Token = jsonData.token;\r",
+									"    pm.environment.set(\"AdminBearer_Token\", AdminBearer_Token);\r",
+									"    console.log(\"Token:\", AdminBearer_Token);\r",
+									"\r",
+									"    // 5. Validate Response Body Fields\r",
+									"    pm.test(\"Token is present\", function () {\r",
+									"        pm.expect(jsonData.token).to.be.a('string').that.is.not.empty;\r",
+									"    });\r",
+									"\r",
+									"    pm.test(\"Type is 'Bearer '\", function () {\r",
+									"        pm.expect(jsonData.type).to.eql(\"Bearer \");\r",
+									"    });\r",
+									"\r",
+									"    pm.test(\"User ID is 1\", function () {\r",
+									"        pm.expect(jsonData.userId).to.eql(1);\r",
+									"    });\r",
+									"\r",
+									"    pm.test(\"Login user email is correct\", function () {\r",
+									"        pm.expect(jsonData.loginUserEmail).to.eql(expected_loginEmail);\r",
+									"    });\r",
+									"\r",
+									"    pm.test(\"Role is ROLE_ADMIN\", function () {\r",
+									"        pm.expect(jsonData.roles).to.be.an('array').that.includes(\"ROLE_ADMIN\");\r",
+									"    });\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"password\": \"{{user_password}}\",\n  \"userLoginEmail\": \"{{user_LoginEmail}}\"\n}",
+							"options": {
+								"raw": {
+									"headerFamily": "json",
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "dietician",
+			"item": [
+				{
+					"name": "Creates dietician",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"if (pm.iterationData.get(\"module\") !== \"CreateDietician\" || pm.iterationData.get(\"method\") !== \"POST\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Excuting Dietician POST request\");\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let jsonData = pm.response.json();\r",
+									"\r",
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"let expectedFirstName = pm.iterationData.get(\"Firstname\");\r",
+									"let expectedLastName = pm.iterationData.get(\"Lastname\");\r",
+									"let expectedEmail = pm.iterationData.get(\"Email\");\r",
+									"let expectedHospitalName = pm.iterationData.get(\"HospitalName\");\r",
+									"let expectedHospitalCity = pm.iterationData.get(\"HospitalCity\");\r",
+									"let expectedEducation =pm.iterationData.get(\"Education\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\"Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers\r",
+									"pm.test(\"Response headers are correct\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+									"});\r",
+									"\r",
+									"\r",
+									"//4. Validate individual fields\r",
+									"if (expected_StatusCode === 201) {\r",
+									"\r",
+									"    pm.environment.set(\"dietician_Id\", jsonData.id);                            //Autogenerated ID\r",
+									"    pm.environment.set(\"dietician_loginPassword\", jsonData.loginPassword);  //Autogenerated loginpassword\r",
+									"\r",
+									"    console.log(\"dietician_Id set:\", jsonData.id);\r",
+									"    console.log(\"loginPassword set:\", jsonData.loginPassword);\r",
+									"\r",
+									"\r",
+									"pm.test(\"Validate ID is a number\", () => {\r",
+									"    pm.expect(jsonData.id).to.be.a(\"number\");\r",
+									"   \r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Firstname\", () => {\r",
+									"    pm.expect(jsonData.Firstname).to.eql(expectedFirstName);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Lastname\", () => {\r",
+									"    pm.expect(jsonData.Lastname).to.eql(expectedLastName);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Email\", () => {\r",
+									"    pm.expect(jsonData.Email).to.eql(expectedEmail);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Contact Number is 10-digit string\", () => {\r",
+									"    pm.expect(jsonData.ContactNumber).to.match(/^\\d{10}$/);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Date of Birth format\", () => {\r",
+									"    pm.expect(jsonData.DateOfBirth).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Hospital Name\", () => {\r",
+									"    pm.expect(jsonData.HospitalName).to.eql(expectedHospitalName);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Hospital City\", () => {\r",
+									"    pm.expect(jsonData.HospitalCity).to.eql(expectedHospitalCity);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Hospital Pincode is 6 digits\", () => {\r",
+									"    pm.expect(jsonData.HospitalPincode).to.match(/^\\d{6}$/);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Education\", () => {\r",
+									"    pm.expect(jsonData.Education).to.eql(expectedEducation);\r",
+									"});\r",
+									"\r",
+									"}\r",
+									"\r",
+									"// //5. Validate Schema\r",
+									"\r",
+									"if(expected_StatusCode === 201){\r",
+									"const schema = {\r",
+									"    \"type\": \"object\",\r",
+									"    \"required\": [\"id\", \"Firstname\", \"Lastname\", \"Email\", \"HospitalCity\"],\r",
+									"    \"properties\": {\r",
+									"        \"id\": { \"type\": \"number\" },\r",
+									"        \"Firstname\": { \"type\": \"string\" },\r",
+									"        \"Lastname\": { \"type\": \"string\" },\r",
+									"        \"Email\": { \"type\": \"string\", \"format\": \"email\" },\r",
+									"        \"ContactNumber\": { \"type\": \"string\" },\r",
+									"        \"DateOfBirth\": { \"type\": \"string\" },\r",
+									"        \"HospitalName\": { \"type\": \"string\" },\r",
+									"        \"HospitalStreet\": { \"type\": \"string\" },\r",
+									"        \"HospitalCity\": { \"type\": \"string\" },\r",
+									"        \"HospitalPincode\": { \"type\": \"string\" },\r",
+									"        \"Education\": { \"type\": \"string\" }\r",
+									"    }\r",
+									"};\r",
+									"\r",
+									"pm.test(\"Validate JSON schema using Ajv\", function () {\r",
+									"    const Ajv = require('ajv'),\r",
+									"          ajv = new Ajv({ allErrors: true });\r",
+									"    \r",
+									"    const validate = ajv.compile(schema);\r",
+									"    const valid = validate(jsonData);\r",
+									"\r",
+									"    pm.expect(valid, JSON.stringify(validate.errors)).to.be.true;\r",
+									"});\r",
+									"\r",
+									"}\r",
+									"\r",
+									"    "
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{AdminBearer_Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"ContactNumber\": \"{{ContactNumber}}\",\n  \"DateOfBirth\": \"{{DateOfBirth}}\",\n  \"Education\": \"{{Education}}\",\n  \"Email\": \"{{Email}}\",\n  \"Firstname\": \"{{Firstname}}\",\n  \"HospitalCity\": \"{{HospitalCity}}\",\n  \"HospitalName\": \"{{HospitalName}}\",\n  \"HospitalPincode\": \"{{HospitalPincode}}\",\n  \"HospitalStreet\": \"{{HospitalStreet}}\",\n  \"Lastname\": \"{{Lastname}}\"\n}",
+							"options": {
+								"raw": {
+									"headerFamily": "json",
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get all_Dietician",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"if (pm.iterationData.get(\"module\") !== \"GetAllDietician\" || pm.iterationData.get(\"method\") !== \"GET\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Excuting Get All Dietician API\");\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let jsonData = pm.response.json();\r",
+									"\r",
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\"Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers\r",
+									"pm.test(\"Response headers are correct\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+									"});\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{AdminBearer_Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Get by_DieticianID",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"if (pm.iterationData.get(\"module\") !== \"GetByDieticianID\" || pm.iterationData.get(\"method\") !== \"GET\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Excuting Dietician By Id GET request\");\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let jsonData = pm.response.json();\r",
+									"\r",
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\"Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers\r",
+									"pm.test(\"Response headers are correct\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+									"});\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{AdminBearer_Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update dieticianByID",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"if (pm.iterationData.get(\"module\") !== \"UpdateDietician\" || pm.iterationData.get(\"method\") !== \"PUT\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Excuting Dietician PUT request\");\r",
+									"}\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let jsonData = pm.response.json();\r",
+									"\r",
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"let expectedFirstName = pm.iterationData.get(\"Firstname\");\r",
+									"let expectedLastName = pm.iterationData.get(\"Lastname\");\r",
+									"let expectedEmail = pm.iterationData.get(\"Email\");\r",
+									"let expectedHospitalName = pm.iterationData.get(\"HospitalName\");\r",
+									"let expectedHospitalCity = pm.iterationData.get(\"HospitalCity\");\r",
+									"let expectedEducation =pm.iterationData.get(\"Education\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\"Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers\r",
+									"pm.test(\"Response headers are correct\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+									"});\r",
+									"\r",
+									"//4. Validate individual fields\r",
+									"if (expected_StatusCode === 200) {\r",
+									"\r",
+									"pm.test(\"Validate ID is a number\", () => {\r",
+									"    pm.expect(jsonData.id).to.be.a(\"number\");\r",
+									"   \r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Firstname\", () => {\r",
+									"    pm.expect(jsonData.Firstname).to.eql(expectedFirstName);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Lastname\", () => {\r",
+									"    pm.expect(jsonData.Lastname).to.eql(expectedLastName);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Email\", () => {\r",
+									"    pm.expect(jsonData.Email).to.eql(expectedEmail);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Contact Number is 10-digit string\", () => {\r",
+									"    pm.expect(jsonData.ContactNumber).to.match(/^\\d{10}$/);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Date of Birth format\", () => {\r",
+									"    pm.expect(jsonData.DateOfBirth).to.match(/^\\d{4}-\\d{2}-\\d{2}$/);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Hospital Name is not empty\", () => {\r",
+									"    pm.expect(jsonData.HospitalName).to.eql(expectedHospitalName);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Hospital City\", () => {\r",
+									"    pm.expect(jsonData.HospitalCity).to.eql(expectedHospitalCity);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Hospital Pincode is 6 digits\", () => {\r",
+									"    pm.expect(jsonData.HospitalPincode).to.match(/^\\d{6}$/);\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Validate Education\", () => {\r",
+									"    pm.expect(jsonData.Education).to.eql(expectedEducation);\r",
+									"});\r",
+									"\r",
+									"}\r",
+									"// 5. Schema Validation\r",
+									"\r",
+									"if (pm.response.code === 201 || pm.response.code === 200) {\r",
+									"    const schema = {\r",
+									"        \"type\": \"object\",\r",
+									"        \"required\": [\"id\", \"Firstname\", \"Lastname\", \"Email\", \"HospitalCity\"],\r",
+									"        \"properties\": {\r",
+									"            \"id\": { \"type\": \"number\" },\r",
+									"            \"Firstname\": { \"type\": \"string\" },\r",
+									"            \"Lastname\": { \"type\": \"string\" },\r",
+									"            \"Email\": { \"type\": \"string\", \"format\": \"email\" },\r",
+									"            \"ContactNumber\": { \"type\": \"string\" },\r",
+									"            \"DateOfBirth\": { \"type\": \"string\" },\r",
+									"            \"HospitalName\": { \"type\": \"string\" },\r",
+									"            \"HospitalStreet\": { \"type\": \"string\" },\r",
+									"            \"HospitalCity\": { \"type\": \"string\" },\r",
+									"            \"HospitalPincode\": { \"type\": \"string\" },\r",
+									"            \"Education\": { \"type\": \"string\" }\r",
+									"        }\r",
+									"    };\r",
+									"\r",
+									"    pm.test(\"Validate JSON schema using Ajv\", function () {\r",
+									"        const Ajv = require('ajv'),\r",
+									"              ajv = new Ajv({ allErrors: true });\r",
+									"\r",
+									"        let jsonData = {};\r",
+									"        try {\r",
+									"            jsonData = pm.response.json();\r",
+									"        } catch (e) {\r",
+									"            console.error(\"Response is not valid JSON\", e);\r",
+									"            pm.expect.fail(\"Response is not valid JSON\");\r",
+									"        }\r",
+									"\r",
+									"        const validate = ajv.compile(schema);\r",
+									"        const valid = validate(jsonData);\r",
+									"\r",
+									"        pm.expect(valid, JSON.stringify(validate.errors)).to.be.true;\r",
+									"    });\r",
+									"}\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{AdminBearer_Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "PUT",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"ContactNumber\": \"{{ContactNumber}}\",\r\n  \"DateOfBirth\": \"{{DateOfBirth}}\",\r\n  \"Education\": \"{{Education}}\",\r\n  \"Email\": \"{{Email}}\",\r\n  \"Firstname\": \"{{Firstname}}\",\r\n  \"HospitalCity\": \"{{HospitalCity}}\",\r\n  \"HospitalName\": \"{{HospitalName}}\",\r\n  \"HospitalPincode\": \"{{HospitalPincode}}\",\r\n  \"HospitalStreet\": \"{{HospitalStreet}}\",\r\n  \"Lastname\": \"{{Lastname}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete DieticianByID",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"if (pm.iterationData.get(\"module\") !== \"DeleteDieticianID\" || pm.iterationData.get(\"method\") !== \"DELETE\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Excuting Dietician Delete request\");\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let jsonData = pm.response.json();\r",
+									"\r",
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\"Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers\r",
+									"pm.test(\"Response headers are correct\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"    pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/json\");\r",
+									"});\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{AdminBearer_Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": []
+				}
+			],
+			"auth": {
+				"type": "bearer",
+				"bearer": [
+					{
+						"key": "token",
+						"value": "{{AdminBearer_Token}}",
+						"type": "string"
+					}
+				]
+			},
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"packages": {},
+						"exec": [
+							""
+						]
+					}
+				}
+			]
+		},
+		{
+			"name": "patient",
+			"item": []
+		},
+		{
+			"name": "morbidity",
+			"item": []
+		},
+		{
+			"name": "logoutdietician",
+			"item": [
+				{
+					"name": "User Logout",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+									"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+									"\r",
+									"// 1. Validate Status Code\r",
+									"pm.test(\" Validating Status Code\", () => {\r",
+									"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+									"});\r",
+									"\r",
+									"// 2. Validate Status Line Message\r",
+									"pm.test(\"Validating Status Line Message\", function () {\r",
+									"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+									"});\r",
+									"\r",
+									"// 3. Validate Response Headers \r",
+									"pm.test(\" Content-Type header is present\", () => {\r",
+									"    pm.expect(pm.response.headers.has(\"Content-Type\")).to.be.true;\r",
+									"});\r",
+									"\r",
+									"const contentType = pm.response.headers.get(\"Content-Type\");\r",
+									"if (contentType?.includes(\"application/json\")) {\r",
+									"    let jsonData = {};\r",
+									"    try {\r",
+									"        jsonData = pm.response.json();\r",
+									"\r",
+									"        \r",
+									"        console.log(\" JSON Response:\", jsonData);\r",
+									"\r",
+									"    } catch (e) {\r",
+									"        console.error(\"Failed to parse JSON:\", e);\r",
+									"        pm.test(\"JSON parsing failed\", () => {\r",
+									"            pm.expect.fail(\"Response body could not be parsed as JSON\");\r",
+									"        });\r",
+									"    }\r",
+									"} else {\r",
+									"    \r",
+									"    const responseText = pm.response.text();\r",
+									"    console.log(\" Plain text response:\", responseText);\r",
+									"\r",
+									"    pm.test(\" Logout message is correct\", function () {\r",
+									"        pm.expect(responseText).to.include(\"Logout successful\");\r",
+									"    });\r",
+									"}\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"if (pm.iterationData.get(\"module\") !== \"Userlogout\" || pm.iterationData.get(\"method\") !== \"GET\") {\r",
+									"    pm.execution.skipRequest();\r",
+									"}\r",
+									"else{\r",
+									"    console.log(\"Excuting User logout for Dietician \");\r",
+									"}"
+								],
+								"type": "text/javascript",
+								"packages": {}
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{AdminBearer_Token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "*/*"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/{{Endpoint}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"{{Endpoint}}"
+							]
+						}
+					},
+					"response": [
+						{
+							"name": "OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "*/*"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/logoutdietician",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"logoutdietician"
+									]
+								}
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "text",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "*/*"
+								}
+							],
+							"cookie": [],
+							"body": "minim dolor"
+						},
+						{
+							"name": "Bad Request",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "*/*"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/logoutdietician",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"logoutdietician"
+									]
+								}
+							},
+							"status": "Bad Request",
+							"code": 400,
+							"_postman_previewlanguage": "text",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "*/*"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errorCode\": \"irure\",\n  \"errorMessage\": \"nostrud\"\n}"
+						},
+						{
+							"name": "Unauthorized",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "*/*"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/logoutdietician",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"logoutdietician"
+									]
+								}
+							},
+							"status": "Unauthorized",
+							"code": 401,
+							"_postman_previewlanguage": "text",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "*/*"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errorCode\": \"irure\",\n  \"errorMessage\": \"nostrud\"\n}"
+						},
+						{
+							"name": "Not Found",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "Accept",
+										"value": "*/*"
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/logoutdietician",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"logoutdietician"
+									]
+								}
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "text",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "*/*"
+								}
+							],
+							"cookie": [],
+							"body": "{\n  \"errorCode\": \"irure\",\n  \"errorMessage\": \"nostrud\"\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "No Auth Scenario with DieticianEndpoint",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"if (pm.iterationData.get(\"module\") !== \"withoutBearerToken\" || pm.iterationData.get(\"method\") !== \"GET\") {\r",
+							"    pm.execution.skipRequest();\r",
+							"}\r",
+							"else{\r",
+							"    console.log(\"Excuting without Bearer Token scenario\");\r",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"let jsonData = pm.response.json();\r",
+							"\r",
+							"let expected_StatusCode = parseInt(pm.iterationData.get(\"statusCode\"));\r",
+							"let expected_StatusLineMsg = pm.iterationData.get(\"statusLineMsg\");\r",
+							"\r",
+							"// 1. Validate Status Code\r",
+							"pm.test(\"Validating Status Code\", () => {\r",
+							"    pm.expect(pm.response.code).to.eql(expected_StatusCode);\r",
+							"});\r",
+							"\r",
+							"// 2. Validate Status Line Message\r",
+							"pm.test(\"Validating Status Line Message\", function () {\r",
+							"    pm.expect(pm.response.status).to.eql(expected_StatusLineMsg);\r",
+							"});\r",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/{{Endpoint}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"{{Endpoint}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://dietician-july-api-hackathon-80f2590665cc.herokuapp.com/dietician"
+		},
+		{
+			"key": "Endpoint",
+			"value": "",
+			"type": "default",
+			"disabled": true
+		},
+		{
+			"key": "dietician_Id",
+			"value": ""
+		},
+		{
+			"key": "dietician_loginPassword",
+			"value": ""
+		}
+	]
+}
